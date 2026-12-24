@@ -4,7 +4,7 @@ import path from 'node:path';
 const rootDir = process.cwd();
 const distDir = path.join(rootDir, 'dist');
 const distHtmlPath = path.join(distDir, 'index.html');
-const logoRelativePath = '/assets/aistudio/101906cc-3484-4bf7-9b06-81c35b985c30_0cc3aefb.jpg';
+const logoRelativePath = 'assets/aistudio/101906cc-3484-4bf7-9b06-81c35b985c30_0cc3aefb.jpg';
 const logoDiskPath = path.join(rootDir, 'public', logoRelativePath);
 const outputDir = path.join(rootDir, 'export');
 const outputPath = path.join(outputDir, 'index.html');
@@ -15,11 +15,17 @@ if (!fs.existsSync(distHtmlPath)) {
 
 let html = fs.readFileSync(distHtmlPath, 'utf8');
 
+function resolveDistAssetPath(href) {
+  const match = href.match(/^(?:\/GGCTS-website)?(\/assets\/.+)$/);
+  if (!match) return null;
+  return path.join(distDir, match[1].replace(/^\//, ''));
+}
+
 // Inline compiled stylesheet(s)
 const cssLinkRegex = /<link\s+rel="stylesheet"[^>]*href="([^"]+)"[^>]*\/?>/gi;
 html = html.replace(cssLinkRegex, (match, href) => {
-  if (!href.startsWith('/assets/')) return match;
-  const cssPath = path.join(distDir, href.replace(/^\//, ''));
+  const cssPath = resolveDistAssetPath(href);
+  if (!cssPath) return match;
   const css = fs.readFileSync(cssPath, 'utf8').replace(/<\/style/gi, '<\\/style');
   return `<style>\n${css}\n</style>`;
 });
@@ -37,21 +43,33 @@ if (fs.existsSync(logoDiskPath)) {
 const scriptsToInline = [];
 const scriptSrcRegex = /<script\s+type="module"[^>]*src="([^"]+)"[^>]*><\/script>/gi;
 html = html.replace(scriptSrcRegex, (match, src) => {
-  if (!src.startsWith('/assets/')) return match;
-  const jsPath = path.join(distDir, src.replace(/^\//, ''));
+  const jsPath = resolveDistAssetPath(src);
+  if (!jsPath) return match;
   let js = fs.readFileSync(jsPath, 'utf8');
 
-  // Inline logo path inside JS bundle so it works completely standalone / offline
-  const occurrences = js.split(logoRelativePath).length - 1;
-  if (occurrences === 0) {
+  // Inline logo path inside JS bundle (handles plain or base-prefixed paths)
+  const logoCandidates = [
+    `/GGCTS-website/${logoRelativePath}`,
+    `/${logoRelativePath}`,
+    logoRelativePath,
+  ];
+  let replaced = false;
+  for (const candidate of logoCandidates) {
+    if (js.includes(candidate)) {
+      js = js.split(candidate).join(logoDataUri);
+      replaced = true;
+    }
+  }
+  if (!replaced) {
     throw new Error(`Expected logo reference "${logoRelativePath}" inside ${src}`);
   }
-  js = js.split(logoRelativePath).join(logoDataUri);
+  // If Hero.tsx prefixed logoPath with /GGCTS-website/, strip that prefix from the data URI
+  js = js.split('`/GGCTS-website/${STUDIO_INFO.logoPath}`').join('STUDIO_INFO.logoPath');
+  js = js.split('`/GGCTS-website/${').join('`${');
 
   // Escape any literal </script occurrences inside JS strings safely
   js = js.replace(/<\/script/gi, '<\\/script');
 
-  // Check if bundle needs type="module"
   scriptsToInline.push({ js, isModule: true });
   return '';
 });

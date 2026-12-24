@@ -33,7 +33,7 @@ export const STUDIO_INFO = {
   studioName: 'Crafting Table Studio',
   portalUrl: 'https://crafting-table-studio.github.io/GHOSTGAME/',
   repoUrl: 'https://github.com/crafting-table-studio/GHOSTGAME',
-  logoPath: '/assets/aistudio/101906cc-3484-4bf7-9b06-81c35b985c30_0cc3aefb.jpg',
+  logoPath: 'assets/aistudio/101906cc-3484-4bf7-9b06-81c35b985c30_0cc3aefb.jpg',
   tagline: 'All games are free and ad-free.',
 } as const;
 

@@ -101,7 +101,7 @@ export function Hero({ onJumpToGames }: HeroProps) {
                         </div>
                       ) : (
                         <img
-                          src={STUDIO_INFO.logoPath}
+                          src={`${import.meta.env.BASE_URL}${STUDIO_INFO.logoPath}`}
                           alt="Ghost Game official emblem showing a friendly white ghost floating over green grass above the Ghost Game wordmark"
                           referrerPolicy="no-referrer"
                           onError={() => setLogoFailed(true)}
